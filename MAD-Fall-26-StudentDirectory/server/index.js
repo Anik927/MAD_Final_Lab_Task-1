@@ -90,7 +90,7 @@ let students = [
   },
   {
     id: "10",
-    name: "Shamima Akter",
+    name: "Shamima Akterr",
     studentId: "22-88888-10",
     department: "Computer Science",
     bio: "Cybersecurity enthusiast with a focus on ethical hacking and penetration testing.",
@@ -100,7 +100,30 @@ let students = [
 ];
 
 app.get("/students", (req, res) => {
-  res.json(students);
+  const { q } = req.query;
+  const term = String(q ?? "").toLowerCase();
+  const results = term
+    ? students.filter(
+        (s) =>
+          s.name.toLowerCase().includes(term) ||
+          s.department.toLowerCase().includes(term),
+      )
+    : students;
+  res.json(results);
+});
+
+app.get("/students/:id", (req, res) => {
+  const s = students.find((s) => s.id === req.params.id);
+  if (!s) return res.status(404).json({ error: "Not found :(" });
+  res.json(s);
+});
+
+app.patch("/students/:id", (req, res) => {
+  const index = students.findIndex((s) => s.id === req.params.id);
+  if (index === -1) return res.status(404).json({ error: "Not found" });
+
+  students[index] = { ...students[index], ...req.body, id: students[index].id };
+  res.json(students[index]);
 });
 
 app.post("/students", (req, res) => {

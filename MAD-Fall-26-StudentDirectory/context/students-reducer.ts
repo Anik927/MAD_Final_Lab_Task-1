@@ -14,7 +14,8 @@ export type StudentsAction =
     | { type: "ADD_STUDENT"; payload: Student }
     | { type: "REMOVE_STUDENT"; payload: string } // payload = student id
     | { type: "RESET" }
-    | { type: "LOAD"; payload: Student[] }; // replace the whole list with data loaded from storage
+    | { type: "LOAD"; payload: Student[] }
+    | { type: "UPDATE_STUDENT"; payload: Student }; // replace the whole list with data loaded from storage
 
 // ── Reducer function ─────────────────────────────────────
 // Takes current state + an action, returns the next state.
@@ -36,6 +37,9 @@ export function studentsReducer(state: StudentsState, action: StudentsAction): S
         case "LOAD":
             // Replace the entire list with the saved array from storage
             return action.payload;
+
+        case "UPDATE_STUDENT":
+            return state.map((s) => (s.id === action.payload.id ? action.payload : s));
 
         default:
             // Unknown action — return state unchanged

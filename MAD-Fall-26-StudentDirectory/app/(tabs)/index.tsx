@@ -2,7 +2,8 @@ import SearchBar from "@/components/search-bar";
 import StudentItem from "@/components/student-item";
 import { Student } from "@/data/students";
 import { router } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { api } from "@/services/api";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
     ActivityIndicator,
     FlatList,
@@ -55,18 +56,25 @@ export default function HomeScreen() {
   // detail panel closes on its own.
   const selected = students.find((s) => s.id === selectedStudent?.id) ?? null;
 
-  // Derived value: filter students based on query
-  // This is NOT state — it is computed from state.
-  // NEW (Week 6): useMemo. Only recomputes when students or debouncedQuery change.
-  // Tapping a student (setSelectedStudent) does NOT re-run this.
-  const filtered = useMemo(() => {
-    return students.filter((s) => {
-      return (
-        s.name.toLowerCase().includes(debouncedQuery.toLowerCase()) || // check if name matches query OR
-        s.department.toLowerCase().includes(debouncedQuery.toLowerCase()) // check if department matches query
-      );
-    });
-  }, [students, debouncedQuery]);
+    // Feature: server search
+  const [results, setResults] = useState<Student[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    api
+      .get<Student[]>("/students", { params: { q: debouncedQuery } })
+      .then(({ data }) => {
+        if (!cancelled) setResults(data);
+      })
+      .catch((err) => {
+        console.error(err);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedQuery, students]);
 
   // NEW (Week 7): show a spinner while AsyncStorage is loading.
   // This guard sits after every hook, so the hook order never changes.
@@ -121,7 +129,7 @@ export default function HomeScreen() {
       <SearchBar ref={searchRef} value={query} onChangeText={setQuery} />
 
       <FlatList
-        data={filtered}
+        data={results}
         keyExtractor={(item) => item.id}
         // NEW: update the onPress handler to toggle selection and pass isSelected prop to StudentItem
         // and the isSelected prop is used to conditionally style the selected student item in the list (e.g., highlight it)
